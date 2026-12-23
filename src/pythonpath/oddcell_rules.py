@@ -138,12 +138,12 @@ def check(formulas, values, first_row=0, first_column=0, errors=()):
 
 
 def same_run(line, b, step):
-    """How many cells in a row have the same formula: (formula, how many)"""
+    """How many cells in a row have the same formula, up to four: (formula, how many)"""
     if not 0 <= b < len(line) or line[b][0] != "formula":
         return None
     n = 0
     first = line[b][1]
-    while 0 <= b < len(line) and line[b] == ("formula", first):
+    while n < 4 and 0 <= b < len(line) and line[b] == ("formula", first):
         n += 1
         b += step
     return first, n

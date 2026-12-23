@@ -109,7 +109,9 @@ other.getCellRangeByName("C9999").setValue(5)
 doc.CurrentController.setActiveSheet(other)
 start = time.time()
 dispatch()
-print("RESULT %d cells in %.1f s" % (4 * n, time.time() - start - 2))
+seconds = time.time() - start - 2
+print("RESULT %d cells in %.1f s" % (4 * n, seconds))
+assert seconds < 15
 assert [m.getAccessibleName() for m in walk(window()) if m.getAccessibleRole() == ITEM] == ["C9999   A number between formulas"]
 print("RESULT everything works")
 doc.setModified(False)
