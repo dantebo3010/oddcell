@@ -1,0 +1,37 @@
+name: CI
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pytest && python -m pytest -q tests/test_rules.py
+  office:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libreoffice-calc libreoffice-gtk3 python3-uno libreoffice-script-provider-python xvfb imagemagick openbox fonts-dejavu zip >/dev/null
+      - run: mkdir -p out && xvfb-run -s "-screen 0 1280x800x24" bash -c 'openbox & sleep 1; bash tests/office.sh out/window.png'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "picture-${{ matrix.os }}", path: out }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, office]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          grep -q "version value=\"${GITHUB_REF_NAME#v}\"" src/description.xml
+          (cd src && zip -qr ../oddcell.oxt . -x '*__pycache__*')
+          sha256sum oddcell.oxt > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" oddcell.oxt SHA256SUMS --title "$GITHUB_REF_NAME" --notes "$(awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md)"
