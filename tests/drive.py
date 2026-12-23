@@ -4,6 +4,7 @@ import sys
 import time
 
 import uno
+from com.sun.star.accessibility.AccessibleRole import LIST, LIST_ITEM as ITEM
 
 
 ROWS = [("Item", "Pieces", "Price", "Total", "With tax")] + [
@@ -73,7 +74,7 @@ def walk(context):
             yield from walk(child.getAccessibleContext())
 
 
-LIST, ITEM = 31, 32  # AccessibleRole.LIST, LIST_ITEM
+
 dispatch()
 nodes = list(walk(window()))
 lines = [n.getAccessibleName() for n in nodes if n.getAccessibleRole() == ITEM]
